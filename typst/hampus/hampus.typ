@@ -6,7 +6,7 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-#let PALADIN_LEVEL = 5
+#let PALADIN_LEVEL = 1
 #let LEVEL = PALADIN_LEVEL
 
 #let PROFICIENCY_BONUS = proficiencyBonus(PALADIN_LEVEL)
@@ -122,23 +122,20 @@
 // lay on hands
 
 #let RESOURCE_LAYONHANDS_VALUE = { PALADIN_LEVEL * 5 }
-#let RESOURCE_LAYONHANDS_ICON = { notoEmojiIcon("🤲") }
-#let RESOURCE_LAYONHANDS_DISPLAY(n) = { displayIcon(n, RESOURCE_LAYONHANDS_ICON) }
+#let RESOURCE_LAYONHANDS_DISPLAY(n) = { displayIcon(n, Icon.LayOnHands) }
 
 // paladin smite
-#let RESOURCE_PALADIN_SMITE_ICON = { notoEmojiIcon("☄️") }
 #let RESOURCE_PALADIN_SMITE = 1
 
 // faithful steed
-#let RESOURCE_FAITHFUL_STEED_ICON = { notoEmojiIcon("🐴") }
 #let RESOURCE_FAITHFUL_STEED = 1
 
 /////////////////////////////////////////////////////////////////////////////////
 
 #let ATTR = (
-  STR : 17,
-  DEX : 8,
-  CON : 16,
+  STR : 13,
+  DEX : 16,
+  CON : 14,
   INT : 8,
   WIS : 8,
   CHA : 15
@@ -186,7 +183,9 @@
 
 #let MODIFIER = (
   ..MODIFIER,
-  WEAPON_ATTACK : MODIFIER.STR + PROFICIENCY_BONUS,
+  WEAPON_ATTACK_STR: MODIFIER.STR + PROFICIENCY_BONUS,
+  WEAPON_ATTACK_FINESSE: calc.max(MODIFIER.STR, MODIFIER.DEX) + PROFICIENCY_BONUS,
+  WEAPON_ABILITY_FINESSE: calc.max(MODIFIER.STR, MODIFIER.DEX),
   SPELL_ATTACK  : MODIFIER.SPELL_ABILITY + PROFICIENCY_BONUS,
   SPELL_SAVE    : 8 + MODIFIER.SPELL_ABILITY + PROFICIENCY_BONUS,
 )
@@ -194,35 +193,7 @@
 // Genie's Splendor
 #let ARMOR_CLASS = 10 + MODIFIER.DEX + MODIFIER.CHA
 
-//// ACTIONS ////////////////////////////////////////////////////////////////////
-
-// action economy
-
-#let RESOURCE_ACTION = "action"
-#let RESOURCE_BONUS_ACTION = "bonus_action"
-#let RESOURCE_FREE = "free_action"
-#let RESOURCE_REACTION = "reaction"
-
-#let ICON = (
-  action : text(0.6em, "⬤"),
-  bonus_action: sym.triangle.stroked.t,
-  reaction: "⁕",
-)
-
-#let actionIcon(action) = {
-  if action == RESOURCE_ACTION            { text(0.6em, "⬤") }
-  else if action == RESOURCE_BONUS_ACTION { text(1.8em, sym.triangle.stroked.t) }
-  else if action == RESOURCE_REACTION     { text(1.8em, [⁕]) }
-  else if action == RESOURCE_FREE         { text(1.0em, emph[free]) }
-  else { action }
-}
-
 ////////////////////////////////////////////////////////////////////////////////
-
-#let withCondition(condition, content) = {
-  if(condition) { content }
-  else          { text(gray, content) }
-}
 
 #let featureOld(
   title,
@@ -318,7 +289,7 @@
   #{ if RESOURCE_SPELL_V > 0   { [[#RESOURCE_SPELL_V_ICON #circles(RESOURCE_SPELL_V)]]     }}
   per long rest\
   *Channel Divinity:* [#RESOURCE_CHANNEL_DIVINITY_DISPLAY()] per long rest (+#RESOURCE_CHANNEL_DIVINITY_DISPLAY(n: 1) per short rest) \
-  *Paladin Features:* [#RESOURCE_LAYONHANDS_DISPLAY(RESOURCE_LAYONHANDS_VALUE)] [#duplicate(RESOURCE_PALADIN_SMITE, text(0.8em, RESOURCE_PALADIN_SMITE_ICON))#duplicate(RESOURCE_FAITHFUL_STEED, text(0.8em,RESOURCE_FAITHFUL_STEED_ICON)) #text(0.8em, notoEmojiIcon("✨"))] per long rest
+  *Paladin Features:* [#RESOURCE_LAYONHANDS_DISPLAY(RESOURCE_LAYONHANDS_VALUE)] [#duplicate(RESOURCE_PALADIN_SMITE, text(0.8em, Icon.FaithfulSteed))#duplicate(RESOURCE_FAITHFUL_STEED, text(0.8em,Icon.FaithfulSteed)) #text(0.8em, notoEmojiIcon("✨"))] per long rest
   ],[
     (#RESOURCE_PREPARED_SPELLS prepared spells, spell attack #signed(MODIFIER.SPELL_ATTACK), save #{DC}#MODIFIER.SPELL_SAVE) \
     Proficiency +#PROFICIENCY_BONUS, Initiative #MODIFIER.INITIATIVE \
@@ -328,30 +299,7 @@
 
 ////////////////////////////////////////////////////////////
 
-#let feature(
-  title,
-  actionCost : none,
-  resourceCost : none,
-  info: none,
-  condition: true,
-  descr
-) = {
-  let infoContent = {
-    if info != none { [ #emph[(#info)] ] }
-    else { strong(":") }
-  }
-  (
-    withCondition(condition, [
-      #if actionCost != none { actionIcon(actionCost) }
-      #if resourceCost != none { resourceCost }
-    ]),
-    withCondition(condition, [#strong(title)#infoContent #descr])
-  )
-}
-
-////////////////////////////////////////////////////////////
-
-#let nobleGenie = (
+#let NobleGenie = (
   ELEMENTAL_SMITE :
     feature(
       "Elemental Smite",
@@ -387,72 +335,370 @@
       "Elemental Shielding",
       info: [Noble Genie],
       resourceCost: [_free_],
-      condition: (PALADIN_LEVEL >= 3)
+      condition: (PALADIN_LEVEL >= 7)
     )[
-      While in your Aura of Protection, allies have *Resistance* to one elemental damage type (Acid, Cold, Fire, Lightning, Thunder), chosen at the start of each turn.
+      While in your Aura of Protection, allies have *Resistance* to one elemental damage type (Acid, Cold, Fire, Lightning, Thunder), chosen at the start of your turn.
+    ],
+  ELEMENTAL_REBUKE :
+    feature(
+      "Elemental Rebuke",
+      info: [Noble Genie],
+      resourceCost: [_free_],
+      condition: (PALADIN_LEVEL >= 15)
+    )[
+      When hit by an attack roll, take half damage (rounded down).  Upon a failed #DEX#MODIFIER.SPELL_SAVE save, attacker takes #underline[#dice(2, D10)+#{MODIFIER.CHA}] elemental damage of your choice (Acid, Cold, Fire, Lightning, or Thunder), or half damage on a successful save.  (Available #MODIFIER.CHA times per long rest.)
+    ],
+)
+
+// #nobleGenieSpells = (
+//   (3, (Spell.ChromaticOrb, Spell.Elementalism, Spell.ThunderousSmite)),
+//   (5, (Spell.MirrorImage, Spell.PhantasmalForce)),
+//   (9, (Spell.Fly, Spell.GaseousForm))
+//   (13, (Spell.ConjureMinorElemental, Spell.SummonElemental))
+//   (17, (Spell.BanishingSmite, Spell.ContactOtherPlane))
+// )
+
+////////////////////////////////////////////////////////////
+
+#let AirGenasi = (
+  Darkvision:
+    feature(
+      "Darkvision",
+      info: [Air Genasi],
+      resourceCost: [_passive_],
+    )[
+      You have 60ft of #underline[darkvision], but cannot discern colors in darkness.
+    ],
+  UnendingBreath:
+    feature(
+      "Unending Breath",
+      info: [Air Genasi],
+      resourceCost: [_passive_],
+    )[
+      You can hold your breath indefinitely while not incapacitated.
+    ],
+  LightningResistance:
+    feature(
+      "Lightning Resistance",
+      info: [Air Genasi],
+      resourceCost: [_passive_],
+    )[
+      You have resistance to #underline[lightning] damage.
+    ],
+  MingleWithWind:
+    feature(
+      "Mingle with the Wind",
+      info: [Air Genasi],
+      resourceCost: [#Icon.MingleWithWind],
+    )[
+      Once per long rest, cast *Feather Fall* or *Levitate* without using a spell slot and without requiring the material component.
+    ],
+  ShockingGrasp:
+    feature(
+      "Shocking Grasp",
+      info: [Air Genasi],
+      actionCost: "action",
+      resourceCost: [_cantrip_],
+    )[
+      VS, make a melee spell attack.  Roll with advantage against targets wearing metal armor.  On a hit, target takes #damageDice(1, D8, [lightning]) and loses #underline[reactions] until its next turn.
+    ],
+  FeatherFall:
+    feature(
+      "Feather Fall",
+      info: [Rank I],
+      actionCost: "reaction",
+      resourceCost: [#v(-1em)#Icon.MingleWithWind / *I*],
+      condition: (LEVEL >= 3)
+    )[
+      VM, 60ft, 1 min, slow the descent of 5 falling creatures of your choice to 60ft per round.  Until the spell ends these creatures take no fall damage and may land on their feet.
+    ],
+  Levitate:
+    feature(
+      "Levitate",
+      info: [Rank II],
+      actionCost: "action",
+      resourceCost: [#Icon.MingleWithWind / *II*],
+      condition: (LEVEL >= 5)
+    )[
+      VSM, 60ft, concentration 10min, one creature or loose object less than #underline[500lb] rises up to 20ft and remains suspended.  An unwilling creature makes a #CON#MODIFIER.SPELL_SAVE save to avoid the effect.
+      
+      - The target can move only by pushing or pulling against a fixed object or surface, as if climbing.
+      - Each turn, adjust altitude by $plus.minus$ 20ft  (costs _movement_ if levitating yourself, otherwise an _action_).
+      - When the spell ends, the target floats gently to the ground.
     ],
 )
 
 ////////////////////////////////////////////////////////////
 
-== Oath of the Noble Genies
-
-#featureTable(
-  nobleGenie.ELEMENTAL_SMITE,
-  nobleGenie.GENIE_SPLENDOR,
-  nobleGenie.ELEMENTAL_SHIELDING,
+#let Paladin = (
+  DivineSense:
+    feature(
+      "Divine Sense",
+      actionCost: "bonus_action",
+      resourceCost: [#Icon.ChannelDivinity],
+      condition: (PALADIN_LEVEL >= 3),
+    )[
+      For #underline[10 min.], open your awareness to detect Celestials, Fiends, and Undead.
+      - You know the location and creature type of any such creatures within #underline[60 ft.]
+      - You also detect the presence of any place or object that has been _consecrated_ or _desecrated_.
+    ],
+  ExtraAttack:
+    feature(
+      "Extra Attack",
+      resourceCost: [_free_],
+      condition: (PALADIN_LEVEL >= 5)
+    )[
+      Attack twice instead of once whenever you take the Attack action.
+    ],
+  FaithfulSteed:
+      /* ---------- */
+    feature(
+      "Faithful Steed",
+      resourceCost: [#Icon.FaithfulSteed],
+      info: none,
+      condition: (PALADIN_LEVEL >= 5)
+    )[
+      Once per long rest, cast *Find Steed* at Rank I without using a spell slot.
+    ],
+  /* ---------- */
+  FindSteed: 
+    feature(
+      "Find Steed",
+      info: [Rank I],
+      resourceCost: [*I*],
+      actionCost: "action",
+      condition: (PALADIN_LEVEL >= 5),
+      {
+        let default_cast_rank=1;
+        let cast_rank = default_cast_rank;
+        [VS, 30ft, summon an #underline[Otherworldly Steed], resembling a large, rideable animal.
+        - Disappears at 0#{HP} or upon your death.  Shares your Initiative, follows mounted combat rules.
+        - #{AC}#{10+cast_rank} / #{HP}#{5+10*cast_rank} / speed 60ft / #{STR}18, #{DEX}12, #{CON}14, #{INT}6, #{WIS}12, #{CHA}8 / Telepathy #underline[1 mile]
+        - (_Life Bond_) Within 5ft, steed also regains hitpoints when you are healed by a non-cantrip spell.
+        - (_Slam_, #ICON.action) #underline[#dice(1, D20)+#{MODIFIER.SPELL_ATTACK}] to hit, deals #underline[#dice(1, D8)+#{cast_rank}] of #underline[radiant] (celestial), #underline[psychic] (fey), or #underline[necrotic] (fiend) damage
+        - Use special ability per long rest, depending on your choice of creature type (Celestial, Fey, Fiend),
+          - (_Fell Glare_, _Fiend_, #ICON.bonus_action)  Target failing #{WIS}#{MODIFIER.SPELL_SAVE} save is #underline[Frightened] until end of your next turn.
+          - (_Fey Step_, _Fey_, #ICON.bonus_action) Steed and rider #underline[teleport] to unoccupied space up to 60ft away.
+          - (_Healing Touch_, _Celestial_, #ICON.bonus_action) Heal creature within 5ft for #underline[#dice(2, D8)+#{cast_rank}]#{HP}.
+        ]
+      }
+    ),
+  AuraOfProtection:
+    feature(
+      "Aura of Protection",
+      resourceCost: [_passive_],
+      condition: (PALADIN_LEVEL >= 6)
+    )[
+      You and allies within 10ft gain #underline[+#{calc.max(1, MODIFIER.CHA)}] to all saving throws.
+      #withCondition(PALADIN_LEVEL >= 10)[
+      - (_Aura of Courage_) also grants immunity from Frightened for allies within the aura
+      ]
+    ],
+  /* ---------- */
+  AbjureFoes:
+    feature(
+      "Abjure Foes",
+      resourceCost: [#Icon.ChannelDivinity],
+      actionCost: "action",
+      condition: (PALADIN_LEVEL >= 9)
+    )[
+      #{MODIFIER.CHA} seen creatures within 60ft must succeed #{WIS}#{MODIFIER.SPELL_SAVE} save or become Frightened.  Each turn, target chooses (move OR action OR bonus action).  Lasts #underline[1 min.] or until creature takes damage.
+    ],
+  PaladinSmite:
+    feature(
+      "Paladin Smite",
+      resourceCost: [#Icon.PaladinSmite],
+      info: none,
+      condition: (PALADIN_LEVEL >= 3),
+    )[
+      Once per long rest, cast *Divine Smite* without using a spell slot.
+      - (Beyond affording an extra smite, this avoids expending multiple spell slots in a single turn!)
+    ],
+  SmiteSpellsRankI:
+    feature(
+      "Smite Spells",
+      info: [Rank I],
+      actionCost: "bonus_action",
+      resourceCost: [*I*],
+    )[
+      V, cast immediately after melee or unarmed hit to increase damage.
+      - (_Divine_) deals +#damageDice(2, D8, "radiant"), or +#damageDice(3, D8, "radiant") against Fiends and Undead.
+      - (_Thundrous_) deals +#damageDice(2, D6, "thunder"), audible 300ft.  Target failing #{STR}#{MODIFIER.SPELL_SAVE} save is pushed 10ft and prone.
+      - (_Searing_) deals +#damageDice(1, D6, "fire") now, and again each turn before extinguished by a #{CON}#{MODIFIER.SPELL_SAVE} save.
+      - (_Wrathful_) deals +#damageDice(1, D6, "necrotic"), target is Frightened until succeeding an end-of-turn #{WIS}#{MODIFIER.SPELL_SAVE} save.
+    ],
+  SmiteSpellsRankII:
+    feature(
+      "Smite Spells",
+      info: [Rank II],
+      actionCost: "bonus_action",
+      resourceCost: [*II*],
+    )[
+      V, cast immediately after melee or unarmed hit to increase damage.
+      - (_Shining_) V, concentration (1min).  Deals +#damageDice(2, D6, "radiant").  While active, target sheds 5ft bright light, cannot benefit from Invisibility, and attackers receive #underline[advantage].  
+    ],
+  LayOnHands:
+    feature(
+      "Lay on Hands",
+      actionCost: "bonus_action",
+      info: none
+    )[
+      Touch a creature to heal 1#{HP} per #Icon.LayOnHands, or use 5 #Icon.LayOnHands to cure Poison.
+    ],
 )
 
+// At Level 2, Paladins choose a Fighting Style.
+#let FightingStyle = (
+  Interception: 
+    feature(
+      "Interception",
+      info: "Fighting Style",
+      actionCost: "reaction",
+      condition: (PALADIN_LEVEL >= 2)
+    )[
+      While holding a shield, simple, or martial weapon and a creature within #underline[5 ft.] of you is hit by a creature you can see, #underline[react] to reduce the damage taken by #underline[#dice(1, D10)+#{PROFICIENCY_BONUS}].
+    ],
+  Protection: 
+    feature(
+      "Protection",
+      info: "Fighting Style",
+      actionCost: "reaction",
+      condition: (PALADIN_LEVEL >= 2)
+    )[
+      Use a shield to impose disadvantage on attack against creature within 5ft.
+    ],
+  TunnelFighter:
+    feature(
+      "Tunnel Fighter",
+      info: "Fighting Style",
+      actionCost: "bonus_action",
+      condition: (PALADIN_LEVEL >= 2)
+    )[
+      Until your next turn, enter a _defensive stance_, allowing you to:
+      - Make opportunity attacks without using your reaction.
+      - Make one melee attack against a creature that moves more than 5ft, within your reach.
+    ]
+  // Dueling
+  // Blessed Warrior
+  // Great Weapon Fighting
+)
 
-
-#line(length: 100%, stroke: gray)
-== Air Genasi
-
-
-
-#featureTable(
-  featureOld(
-    "Celestial Resistance",
-    info: [Aasimar],
-    [_passive_]
-  )[
-    You have resistance to #underline[necrotic] and #underline[radiant] damage.
-  ],
-  featureOld(
-    "Darkvision",
-    info: [Aasimar],
-    [_passive_]
-  )[
-    You have 60ft of #underline[darkvision].
-  ],
-  /* ---------- */
-  featureOld(
+#let Feature = (
+  WeaponAttackPolearm:
+    feature(
     "Weapon Attack",
-    RESOURCE_ACTION,
+    actionCost: "action",
     info: [Halberd or Glaive, Heavy, 2H]
   )[
-    melee weapon attack #underline[#dice(1, D20)+#{MODIFIER.WEAPON_ATTACK}], deals #underline[#dice(1, D10)+#MODIFIER.STR slashing].
+    melee weapon attack #underline[#dice(1, D20)+#{MODIFIER.WEAPON_ATTACK_STR}], deals #underline[#dice(1, D10)+#MODIFIER.STR slashing].
     - (_Reach_) Extends your #underline[reach] by 5ft for attacks and opportunity attacks.
     - (_Halberd/Cleave_) On a hit, attack a second creature within 5ft of the first; deals #damageDice(1, D10, "slashing").
     - (_Glaive/Graze_) Whenever an attack misses, deal #underline[#{MODIFIER.STR} slashing] damage anyway.
   ],
-  /* ---------- */
-  featureOld(
+  WeaponAttackScimitar:
+    feature(
+    "Weapon Attack",
+    actionCost: "action",
+    info: [Scimitar, Finesse, Light]
+  )[
+    melee weapon attack #underline[#dice(1, D20)+#{MODIFIER.WEAPON_ATTACK_FINESSE}], deals #underline[#dice(1, D6)+#MODIFIER.WEAPON_ABILITY_FINESSE slashing].
+    - (_Light_) Use a bonus action to make an extra attack with a second Light weapon (base damage only).
+    - (_Nick_) Once per turn, take your _Light_ attack during your Attack action (without spending #text(1.2em, ICON.bonus_action)).
+  ],
+)
+
+// These feats come from a Background.
+#let OriginFeat = (
+  SavageAttacker: feature(
     "Savage Attacker",
     info: "Soldier",
-    [_free_],
-    condition: (PALADIN_LEVEL >= 2)
+    actionCost: [_free_],
   )[
     Once per turn, roll damage dice for a weapon attack with advantage.
   ],
+)
+
+////////////////////////////////////////////////////////////
+
+#featureTable(
+  NobleGenie.GENIE_SPLENDOR,
+  AirGenasi.Darkvision,
+  AirGenasi.UnendingBreath,
+  AirGenasi.LightningResistance,
+  AirGenasi.MingleWithWind,
+  Paladin.DivineSense,
+)
+
+== Support
+
+#featureTable(
+  Paladin.LayOnHands,
+  Paladin.AuraOfProtection,
+  NobleGenie.ELEMENTAL_SHIELDING,
+  AirGenasi.FeatherFall,
+  AirGenasi.Levitate,
+)
+
+#pagebreak()
+
+== Melee Combat
+
+#featureTable(
+  Paladin.ExtraAttack,
+  OriginFeat.SavageAttacker,
+  Feature.WeaponAttackPolearm,
+  Feature.WeaponAttackScimitar,
+  AirGenasi.ShockingGrasp,
+  FightingStyle.Interception
+)
+
+== Paladin Smite Spells
+
+#featureTable(
+  Paladin.PaladinSmite,
+  NobleGenie.ELEMENTAL_SMITE,
+  Paladin.SmiteSpellsRankI,
+  Paladin.SmiteSpellsRankII,
+)
+
+#pagebreak()
+== Higher Levels
+
+#featureTable(
+  Paladin.FaithfulSteed,
+  Paladin.FindSteed,
+  Paladin.AbjureFoes,
+  NobleGenie.ELEMENTAL_REBUKE,
+)
+
+#pagebreak()
+= Leveling Up
+
+== Fighting Style Options
+
+At Level 2, a paladin chooses *one* fighting style.
+
+#featureTable(
+  FightingStyle.Interception,
+  FightingStyle.Protection,
+  FightingStyle.TunnelFighter,
+)
+
+== Feats
+
+#featureTable(
+  
+)
+
+////////////////////////////////////////////////////////////
+#pagebreak()
+== Old
+
+#featureTable(
+
   /* ---------- */
-  featureOld(
-    "Extra Attack",
-    [_free_],
-    condition: (PALADIN_LEVEL >= 5)
-  )[
-    Attack twice instead of once whenever you take the Attack action.
-  ],
+  
+  /* ---------- */
   /* ---------- */
   featureOld(
     "Pole Strike",
@@ -463,14 +709,6 @@
     Immediately after attacking with a polearm (heavy, reach, melee), roll a second attack to strike with the opposite end of the weapon, dealing #underline[#dice(1, D4)+#{MODIFIER.STR} bludgeoning] damage.
   ],
   /* ---------- */
-  featureOld(
-    "Interception",
-    info: "Fighting Style",
-    RESOURCE_REACTION,
-    condition: (PALADIN_LEVEL >= 2)
-  )[
-    While holding a shield, simple, or martial weapon and a creature within #underline[5 ft.] of you is hit by a creature you can see, #underline[react] to reduce the damage taken by #underline[#dice(1, D10)+#{PROFICIENCY_BONUS}].
-  ],
   /* ---------- */
   featureOld(
     "Reactive Strike",
@@ -496,62 +734,8 @@
   // ],
   /* ---------- */
   /* ---------- */
-  featureOld(
-    "Sacred Weapon",
-    info: [Oath],
-    RESOURCE_FREE,
-    costInfo: [-#RESOURCE_CHANNEL_DIVINITY_ICON],
-    condition: (PALADIN_LEVEL >= 3)
-  )[
-    For #underline[10 min.], imbue one held melee weapon with positive energy.
-    - grants #underline[+#{calc.max(1, MODIFIER.CHA)}] to attack rolls, and you can choose to deal #underline[radiant] damage
-    - weapon becomes magical and emits bright light in 20ft radius, dim light for additional 20ft
-  ],
   /* ---------- */
-  featureOld(
-    "Paladin Smite",
-    [(-#RESOURCE_PALADIN_SMITE_ICON)],
-    info: none
-  )[
-    Cast *Divine Smite* without using a spell slot.
-  ],
   /* ---------- */
-  featureOld(
-    "Smite Spells",
-    info: [Rank I],
-    RESOURCE_BONUS_ACTION,
-    costInfo: [-*I*],
-  )[V, cast immediately after melee or unarmed hit to increase damage.
-  - (_Divine_) deals +#damageDice(2, D8, "radiant"), or +#damageDice(3, D8, "radiant") against Fiends and Undead.
-  - (_Thundrous_) deals +#damageDice(2, D6, "thunder"), audible 300ft.  Target failing #{STR}#{MODIFIER.SPELL_SAVE} save is pushed 10ft and prone.
-  - (_Searing_) deals +#damageDice(1, D6, "fire") now, and again each turn before extinguished by a #{CON}#{MODIFIER.SPELL_SAVE} save.
-  - (_Wrathful_) deals +#damageDice(1, D6, "necrotic"), target is Frightened until succeeding an end-of-turn #{WIS}#{MODIFIER.SPELL_SAVE} save.
-  ],
-  featureOld(
-    "Smite Spells",
-    info: [Rank II],
-    RESOURCE_BONUS_ACTION,
-    costInfo: [-*II*],
-  )[V, cast immediately after melee or unarmed hit to increase damage.
-  - (_Shining_) V, concentration (1min).  Deals +#damageDice(2, D6, "radiant").  While active, target sheds 5ft bright light, cannot benefit from Invisibility, and attackers receive #underline[advantage].  
-  ],
-  /* ---------- */
-  featureOld(
-    "Divine Sense",
-    RESOURCE_BONUS_ACTION,
-    costInfo: [-#RESOURCE_CHANNEL_DIVINITY_ICON]
-  )[
-    For #underline[10 min.], open your awareness to detect Celestials, Fiends, and Undead.
-    - You know the location and creature type of any such creatures within #underline[60 ft.]
-    - You also detect the presence of any place or object that has been _consecrated_ or _desecrated_.
-  ],
-  featureOld(
-    "Light",
-    info: [Aasimar, cantrip],
-    RESOURCE_ACTION,
-  )[
-    VM, touch a large or smaller object not worn or carried by someone else, causing it to shed 20ft bright + 40ft dim light for #underline[1 hour], colored as you like.
-  ],
 )
 
 #pagebreak()
@@ -559,20 +743,6 @@
 == Healing Spells
 
 #featureTable(
-  featureOld(
-    "Lay on Hands",
-    RESOURCE_BONUS_ACTION,
-    info: none
-  )[
-    Touch a creature to heal 1#{HP} per #RESOURCE_LAYONHANDS_ICON, or use #RESOURCE_LAYONHANDS_DISPLAY(5) to cure Poison.
-  ],
-  featureOld(
-    "Healing Hands",
-    info: [Aasimar],
-    RESOURCE_ACTION,
-  )[
-    Once per long rest, touch a creature to heal #underline[#dice(PROFICIENCY_BONUS, D4)#{HP}]. 
-  ],
   featureOld(
     "Gentle Repose",
     info: [Rank II],
@@ -597,126 +767,67 @@
   ],
 )
 
-== Higher Levels
-#featureTable(
-  /* ---------- */
-  featureOld(
-    "Aura of Protection",
-    [_passive_],
-    condition: (PALADIN_LEVEL >= 6)
-  )[
-    You and allies within 10ft gain #underline[+#{calc.max(1, MODIFIER.CHA)}] to all saving throws.
-    #withCondition(PALADIN_LEVEL >= 7)[
-    - (_Aura of Devotion_) also grants immunity from Charmed for allies within the aura
-    ]
-    #withCondition(PALADIN_LEVEL >= 10)[
-    - (_Aura of Courage_) also grants immunity from Frightened for allies within the aura
-    ]
-  ],
-  /* ---------- */
-  featureOld(
-    "Faithful Steed",
-    [#RESOURCE_FAITHFUL_STEED_ICON],
-    info: none,
-    condition: (PALADIN_LEVEL >= 5)
-  )[
-    Once per long rest, cast *Find Steed* at Rank I without using a spell slot.
-  ],
-  /* ---------- */
-  featureOld(
-    "Find Steed",
-    info: [Rank I],
-    costInfo: [-*I*],
-    RESOURCE_ACTION,
-    condition: (PALADIN_LEVEL >= 5),
-    {
-      let default_cast_rank=1;
-      let cast_rank = default_cast_rank;
-      [VS, 30ft, summon an #underline[Otherworldly Steed], resembling a large, rideable animal.
-      - Disappears at 0#{HP} or upon your death.  Shares your Initiative, follows mounted combat rules.
-      - #{AC}#{10+cast_rank} / #{HP}#{5+10*cast_rank} / speed 60ft / #{STR}18, #{DEX}12, #{CON}14, #{INT}6, #{WIS}12, #{CHA}8 / Telepathy #underline[1 mile]
-      - (_Life Bond_) Within 5ft, steed also regains hitpoints when you are healed by a non-cantrip spell.
-      - (_Slam_, #ICON.action) #underline[#dice(1, D20)+#{MODIFIER.SPELL_ATTACK}] to hit, deals #underline[#dice(1, D8)+#{cast_rank}] of #underline[radiant] (celestial), #underline[psychic] (fey), or #underline[necrotic] (fiend) damage
-      - Use special ability per long rest, depending on your choice of creature type (Celestial, Fey, Fiend),
-        - (_Fell Glare_, _Fiend_, #ICON.bonus_action)  Target failing #{WIS}#{MODIFIER.SPELL_SAVE} save is #underline[Frightened] until end of your next turn.
-        - (_Fey Step_, _Fey_, #ICON.bonus_action) Steed and rider #underline[teleport] to unoccupied space up to 60ft away.
-        - (_Healing Touch_, _Celestial_, #ICON.bonus_action) Heal creature within 5ft for #underline[#dice(2, D8)+#{cast_rank}]#{HP}.
-      ]
-    }
-  ),
-  /* ---------- */
-  featureOld(
-    "Abjure Foes",
-    costInfo: [-#RESOURCE_CHANNEL_DIVINITY_ICON],
-    RESOURCE_ACTION,
-    condition: (PALADIN_LEVEL >= 9)
-  )[
-    #{MODIFIER.CHA} seen creatures within 60ft must succeed #{WIS}#{MODIFIER.SPELL_SAVE} save or become Frightened.  Each turn, target chooses (move OR action OR bonus action).  Lasts #underline[1 min.] or until creature takes damage.
-  ],
-)
+// == Spells (Oath of Devotion)
 
-== Spells (Oath of Devotion)
+// The following spells are always prepared.
 
-The following spells are always prepared.
+// #featureTable(
+//   featureOld(
+//     "Protect from Evil and Good",
+//     info: [Rank I],
+//     RESOURCE_ACTION,
+//     costInfo: [-*I*],
+//     condition: PALADIN_LEVEL >= 3
+//   )[
+//     VSM, touch, concentration (10 min.)
+//     - Affected creatures #underline[attack target with disadvantage], and cannot charm, frighten, or possess.
+//     - Grants protection against Aberrations, Celestials, Fey, Fiends, and Undead.
+//   ],
+//   featureOld(
+//     "Shield of Faith",
+//     info: [Rank I],
+//     text(baseline: -0.2em)[#text(1.8em, baseline: -0.05em, ICON.bonus_action) (-*I*)],
+//     condition: PALADIN_LEVEL >= 3
+//   )[
+//     VSM, 60ft, concentration (10 min.), grants +2#{AC} to chosen target.
+//   ],
+//   featureOld(
+//     "Aid",
+//     info: [Rank II],
+//     [#ICON.action (-*II*)],
+//     condition: PALADIN_LEVEL >= 5
+//   )[
+//     VSM, 30ft, lasts 8 hours.  Max and current #{HP} of 3 chosen creatures increases by #underline[+5#{HP}]
+//   ],
+//   featureOld(
+//     "Zone of Truth",
+//     info: [Rank II],
+//     RESOURCE_ACTION,
+//     costInfo: [-*II*],
+//     condition: PALADIN_LEVEL >= 5
+//   )[
+//     VS, 60ft, lasts 10min.  Creatures entering a 15ft sphere within range must pass a #{CHA}#{MODIFIER.SPELL_SAVE} save or become unable to speak a deliberate lie within.  You know the result of their save.  An affected creature is aware of the spell, and may respond evasively.
+//   ],
+//   featureOld(
+//     "Beacon of Hope",
+//     info: [Rank III],
+//     RESOURCE_ACTION,
+//     costInfo: [-*III*],
+//     condition: PALADIN_LEVEL >= 9
+//   )[
+//     VS, 30ft, concentration (1 min.).  Choose any creatures within range.  Each target has #underline[advantage] on Wisdom and Death saving throws, and regains max #{HP} from healing.
+//   ],
+//   featureOld(
+//     "Dispel Magic",
+//     info: [Rank III],
+//     RESOURCE_ACTION,
+//     costInfo: [-*III*],
+//     condition: PALADIN_LEVEL >= 9
+//   )[
+//     VS, 120ft.  Chose one creature, object, or magical effect.  Ends all ongoing spells of rank III or lower on the target.  For higher rank spells, make an ability check (#{DC}10+rank).
+//   ],
+// )
 
-#featureTable(
-  featureOld(
-    "Protect from Evil and Good",
-    info: [Rank I],
-    RESOURCE_ACTION,
-    costInfo: [-*I*],
-    condition: PALADIN_LEVEL >= 3
-  )[
-    VSM, touch, concentration (10 min.)
-    - Affected creatures #underline[attack target with disadvantage], and cannot charm, frighten, or possess.
-    - Grants protection against Aberrations, Celestials, Fey, Fiends, and Undead.
-  ],
-  featureOld(
-    "Shield of Faith",
-    info: [Rank I],
-    text(baseline: -0.2em)[#text(1.8em, baseline: -0.05em, ICON.bonus_action) (-*I*)],
-    condition: PALADIN_LEVEL >= 3
-  )[
-    VSM, 60ft, concentration (10 min.), grants +2#{AC} to chosen target.
-  ],
-  featureOld(
-    "Aid",
-    info: [Rank II],
-    [#ICON.action (-*II*)],
-    condition: PALADIN_LEVEL >= 5
-  )[
-    VSM, 30ft, lasts 8 hours.  Max and current #{HP} of 3 chosen creatures increases by #underline[+5#{HP}]
-  ],
-  featureOld(
-    "Zone of Truth",
-    info: [Rank II],
-    RESOURCE_ACTION,
-    costInfo: [-*II*],
-    condition: PALADIN_LEVEL >= 5
-  )[
-    VS, 60ft, lasts 10min.  Creatures entering a 15ft sphere within range must pass a #{CHA}#{MODIFIER.SPELL_SAVE} save or become unable to speak a deliberate lie within.  You know the result of their save.  An affected creature is aware of the spell, and may respond evasively.
-  ],
-  featureOld(
-    "Beacon of Hope",
-    info: [Rank III],
-    RESOURCE_ACTION,
-    costInfo: [-*III*],
-    condition: PALADIN_LEVEL >= 9
-  )[
-    VS, 30ft, concentration (1 min.).  Choose any creatures within range.  Each target has #underline[advantage] on Wisdom and Death saving throws, and regains max #{HP} from healing.
-  ],
-  featureOld(
-    "Dispel Magic",
-    info: [Rank III],
-    RESOURCE_ACTION,
-    costInfo: [-*III*],
-    condition: PALADIN_LEVEL >= 9
-  )[
-    VS, 120ft.  Chose one creature, object, or magical effect.  Ends all ongoing spells of rank III or lower on the target.  For higher rank spells, make an ability check (#{DC}10+rank).
-  ],
-)
-
-#pagebreak()
 == Spells (Rank I, Paladin)
 
 #featureTable(
