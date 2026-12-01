@@ -607,6 +607,8 @@
   ],
 )
 
+////////////////////////////////////////////////////////////
+
 // These feats come from a Background.
 #let OriginFeat = (
   SavageAttacker: feature(
@@ -616,6 +618,160 @@
   )[
     Once per turn, roll damage dice for a weapon attack with advantage.
   ],
+)
+
+#let Feat = (
+  /* ---------- */
+  PolearmMaster: (
+    PoleStrike:
+      feature(
+        "Pole Strike",
+        info: [Polearm Master],
+        actionCost: RESOURCE_BONUS_ACTION,
+      )[
+        Immediately after attacking with a polearm (heavy, reach, melee), roll a second attack to strike with the opposite end of the weapon, dealing #underline[#dice(1, D4)+#{MODIFIER.STR} bludgeoning] damage.
+      ],
+    ReactiveStrike:
+      feature(
+        "Reactive Strike",
+        info: [Polearm Master],
+        actionCost: RESOURCE_REACTION,
+      )[
+        Opportunity attack any creature who enters your polearm's reach.
+      ],
+  ),
+  /* ---------- */
+  LordAlliance: (
+    InspiringStrike: 
+      feature(
+        "Inspiring Strike",
+        info: [Lord's Alliance],
+        actionCost: [_free_],
+      )[
+        Upon a critical hit, grant *Inspiration* to an ally within 30ft.
+      ],
+    ReassertHonor: 
+      feature(
+        "Reassert Honor",
+        info: [Lord's Alliance],
+        actionCost: [_free_],
+      )[
+        When an enemy you can see deals damage to an ally within 5ft, gain Advantage on your next attack roll against the attacker, before the end of your next turn.
+      ],
+  ),
+  /* ---------- */
+  Sentinel: (
+    Guardian:
+      feature(
+        "Guardian",
+        info: [Sentinel],
+        actionCost: [_free_],
+      )[
+        Immediately after a creature within 5ft uses *Disengage* or hits a target other than you with an attack, make an *Opportunity Attack*.
+      ],
+    Halt:
+      feature(
+        "Halt",
+        info: [Sentinel],
+        actionCost: [_free_],
+      )[
+        When you hit with an opportunity attack, target's speed becomes zero until next turn.
+      ],
+  ),
+  ZhentarimRuffian: (
+    ExploitOpening:
+      feature(
+        "Exploit Opening",
+        info: [Zhentarim Ruffian],
+        actionCost: [_free_],
+      )[
+        When you roll damage for an *Opportunity Attack*, you can roll the damage dice twice and use either roll against the target.
+      ],
+    FamilyFirst:
+      feature(
+        "Family First",
+        info: [Zhentarim Ruffian],
+        actionCost: [_free_],
+      )[
+        If you have Heroic Inspiration when you roll Initiative, you can expend it to give yourself and your allies Advantage on that Initiative roll.
+      ],
+  ),
+  ZhentarimTactics: (
+    Retaliate:
+      feature(
+        "Retaliate",
+        info: [Zhentarim Tactics],
+        actionCost: [_free_],
+      )[
+        Immediately after a creature within 5ft of you hits you with a melee attack, make an *Opportunity Attack*.
+      ],
+    VersatileMerc:
+      feature(
+        "Versatile Merc",
+        info: [Zhentarim Tactics],
+        actionCost: [_free_],
+      )[
+        Once per long rest, gain Expertise in a skill of your choice.
+      ],
+  ),
+  /* ---------- */
+  HarperTeamwork: (
+    WitheringWordplay:
+      feature(
+        "Withering Wordplay",
+        info: [Harper Teamwork],
+        actionCost: [_free_],
+      )[
+        When you take the *Help* action to assist an ally's attack roll against an enemy, that enemy has *Disadvantage* on its first saving throw before your next turn.
+      ],
+    InspiringWillpower:
+      feature(
+        "Inspiring Willpower",
+        info: [Harper Teamwork],
+        actionCost: [_free_],
+      )[
+        If you succeed on a saving throw to end the Frightened or Paralyzed condition on yourself, you can choose one ally you can see within 30 feet of yourself that has the same condition. That condition immediately ends for that ally.
+      ],
+  ),
+  /* ---------- */
+  FairyTrickster: (
+    FaerieTrodTrotter:
+      feature(
+        "Faerie Trod Trotter",
+        info: [Fairy Trickster],
+        actionCost: [_free_],
+      )[
+        When you *Disengage*, difficult terrain costs no extra movement for the rest of your turn.
+      ],
+    FlusteringStrike:
+      feature(
+        "Flustering Strike",
+        info: [Flustering Strike],
+        actionCost: [_free_],
+      )[
+        When you hit a creature with an attack roll, the target must succeed on a Wisdom saving throw (DC 8 plus the ability modifier of the score increased by this feat and your Proficiency Bonus) or have *Disadvantage* on saving throws until the end of your next turn.
+
+        You can use this benefit a number of times equal to your Proficiency Bonus, and you regain all expended uses when you finish a Long Rest.
+      ],
+  ),
+  Clearcasting: (
+    Clearcasting:
+      feature(
+        "Clearcasting",
+        info: [Clearcasting],
+        actionCost: [_free_],
+      )[
+        When you score a Critical Hit with a spell's attack roll, take a *Reaction* to cast a cantrip with a casting time of an action.
+      ],
+    ForceAdept:
+      feature(
+        "Force Adept",
+        info: [Clearcasting],
+        actionCost: [_free_],
+      )[
+        When you roll damage for a spell you cast that deals Force damage, you can treat any 1 on a damage die as a 2.
+      ],
+  ),
 )
 
 ////////////////////////////////////////////////////////////
@@ -686,38 +842,51 @@ At Level 2, a paladin chooses *one* fighting style.
 
 == Feats
 
+=== Lord's Alliance Agent
 #featureTable(
-  
+  ..Feat.LordAlliance.values()
+)
+
+=== Polearm Master
+#featureTable(
+  ..Feat.PolearmMaster.values()
+)
+
+=== Sentinel
+#featureTable(
+  ..Feat.Sentinel.values()
+)
+
+=== Zhentarim Feats
+#featureTable(
+  ..Feat.ZhentarimRuffian.values()
+)
+#featureTable(
+  ..Feat.ZhentarimTactics.values()
+)
+
+=== Harper Teamwork
+#featureTable(
+  ..Feat.HarperTeamwork.values()
+)
+
+=== Fairy Trickster
+#featureTable(
+  ..Feat.FairyTrickster.values()
+)
+=== Clearcasting
+#featureTable(
+  ..Feat.Clearcasting.values()
 )
 
 ////////////////////////////////////////////////////////////
-#pagebreak()
-== Old
 
-#featureTable(
+// #featureTable(
 
   /* ---------- */
   
   /* ---------- */
   /* ---------- */
-  featureOld(
-    "Pole Strike",
-    info: [Polearm Master],
-    RESOURCE_BONUS_ACTION,
-    condition: PALADIN_LEVEL >= 4
-  )[
-    Immediately after attacking with a polearm (heavy, reach, melee), roll a second attack to strike with the opposite end of the weapon, dealing #underline[#dice(1, D4)+#{MODIFIER.STR} bludgeoning] damage.
-  ],
-  /* ---------- */
-  /* ---------- */
-  featureOld(
-    "Reactive Strike",
-    info: [Polearm Master],
-    RESOURCE_REACTION,
-    condition: PALADIN_LEVEL >= 4
-  )[
-    Opportunity attack any creature who enters your polearm's reach.
-  ],
   /* ---------- */
   // feature(
   //   "Weapon Mastery",
@@ -736,7 +905,7 @@ At Level 2, a paladin chooses *one* fighting style.
   /* ---------- */
   /* ---------- */
   /* ---------- */
-)
+// )
 
 #pagebreak()
 
@@ -767,66 +936,7 @@ At Level 2, a paladin chooses *one* fighting style.
   ],
 )
 
-// == Spells (Oath of Devotion)
 
-// The following spells are always prepared.
-
-// #featureTable(
-//   featureOld(
-//     "Protect from Evil and Good",
-//     info: [Rank I],
-//     RESOURCE_ACTION,
-//     costInfo: [-*I*],
-//     condition: PALADIN_LEVEL >= 3
-//   )[
-//     VSM, touch, concentration (10 min.)
-//     - Affected creatures #underline[attack target with disadvantage], and cannot charm, frighten, or possess.
-//     - Grants protection against Aberrations, Celestials, Fey, Fiends, and Undead.
-//   ],
-//   featureOld(
-//     "Shield of Faith",
-//     info: [Rank I],
-//     text(baseline: -0.2em)[#text(1.8em, baseline: -0.05em, ICON.bonus_action) (-*I*)],
-//     condition: PALADIN_LEVEL >= 3
-//   )[
-//     VSM, 60ft, concentration (10 min.), grants +2#{AC} to chosen target.
-//   ],
-//   featureOld(
-//     "Aid",
-//     info: [Rank II],
-//     [#ICON.action (-*II*)],
-//     condition: PALADIN_LEVEL >= 5
-//   )[
-//     VSM, 30ft, lasts 8 hours.  Max and current #{HP} of 3 chosen creatures increases by #underline[+5#{HP}]
-//   ],
-//   featureOld(
-//     "Zone of Truth",
-//     info: [Rank II],
-//     RESOURCE_ACTION,
-//     costInfo: [-*II*],
-//     condition: PALADIN_LEVEL >= 5
-//   )[
-//     VS, 60ft, lasts 10min.  Creatures entering a 15ft sphere within range must pass a #{CHA}#{MODIFIER.SPELL_SAVE} save or become unable to speak a deliberate lie within.  You know the result of their save.  An affected creature is aware of the spell, and may respond evasively.
-//   ],
-//   featureOld(
-//     "Beacon of Hope",
-//     info: [Rank III],
-//     RESOURCE_ACTION,
-//     costInfo: [-*III*],
-//     condition: PALADIN_LEVEL >= 9
-//   )[
-//     VS, 30ft, concentration (1 min.).  Choose any creatures within range.  Each target has #underline[advantage] on Wisdom and Death saving throws, and regains max #{HP} from healing.
-//   ],
-//   featureOld(
-//     "Dispel Magic",
-//     info: [Rank III],
-//     RESOURCE_ACTION,
-//     costInfo: [-*III*],
-//     condition: PALADIN_LEVEL >= 9
-//   )[
-//     VS, 120ft.  Chose one creature, object, or magical effect.  Ends all ongoing spells of rank III or lower on the target.  For higher rank spells, make an ability check (#{DC}10+rank).
-//   ],
-// )
 
 == Spells (Rank I, Paladin)
 
@@ -931,9 +1041,63 @@ At Level 2, a paladin chooses *one* fighting style.
   ],
 )
 
-== Air Genasi
+// == Spells (Oath of Devotion)
 
+// The following spells are always prepared.
 
-
-== Personality / History
-
+// #featureTable(
+//   featureOld(
+//     "Protect from Evil and Good",
+//     info: [Rank I],
+//     RESOURCE_ACTION,
+//     costInfo: [-*I*],
+//     condition: PALADIN_LEVEL >= 3
+//   )[
+//     VSM, touch, concentration (10 min.)
+//     - Affected creatures #underline[attack target with disadvantage], and cannot charm, frighten, or possess.
+//     - Grants protection against Aberrations, Celestials, Fey, Fiends, and Undead.
+//   ],
+//   featureOld(
+//     "Shield of Faith",
+//     info: [Rank I],
+//     text(baseline: -0.2em)[#text(1.8em, baseline: -0.05em, ICON.bonus_action) (-*I*)],
+//     condition: PALADIN_LEVEL >= 3
+//   )[
+//     VSM, 60ft, concentration (10 min.), grants +2#{AC} to chosen target.
+//   ],
+//   featureOld(
+//     "Aid",
+//     info: [Rank II],
+//     [#ICON.action (-*II*)],
+//     condition: PALADIN_LEVEL >= 5
+//   )[
+//     VSM, 30ft, lasts 8 hours.  Max and current #{HP} of 3 chosen creatures increases by #underline[+5#{HP}]
+//   ],
+//   featureOld(
+//     "Zone of Truth",
+//     info: [Rank II],
+//     RESOURCE_ACTION,
+//     costInfo: [-*II*],
+//     condition: PALADIN_LEVEL >= 5
+//   )[
+//     VS, 60ft, lasts 10min.  Creatures entering a 15ft sphere within range must pass a #{CHA}#{MODIFIER.SPELL_SAVE} save or become unable to speak a deliberate lie within.  You know the result of their save.  An affected creature is aware of the spell, and may respond evasively.
+//   ],
+//   featureOld(
+//     "Beacon of Hope",
+//     info: [Rank III],
+//     RESOURCE_ACTION,
+//     costInfo: [-*III*],
+//     condition: PALADIN_LEVEL >= 9
+//   )[
+//     VS, 30ft, concentration (1 min.).  Choose any creatures within range.  Each target has #underline[advantage] on Wisdom and Death saving throws, and regains max #{HP} from healing.
+//   ],
+//   featureOld(
+//     "Dispel Magic",
+//     info: [Rank III],
+//     RESOURCE_ACTION,
+//     costInfo: [-*III*],
+//     condition: PALADIN_LEVEL >= 9
+//   )[
+//     VS, 120ft.  Chose one creature, object, or magical effect.  Ends all ongoing spells of rank III or lower on the target.  For higher rank spells, make an ability check (#{DC}10+rank).
+//   ],
+// )
